@@ -19,6 +19,11 @@ export function record(history: History, tasks: Tasks, message: string): History
   return { tasks, past };
 }
 
+/** Adds to the latest change, so that one Undo reverses both. */
+export function amend(history: History, tasks: Tasks): History {
+  return tasks === history.tasks ? history : { ...history, tasks };
+}
+
 /** What Undo would reverse next, or null when there is nothing to undo. */
 export function nextUndo(history: History): string | null {
   return history.past.at(-1)?.message ?? null;

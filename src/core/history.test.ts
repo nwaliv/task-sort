@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { MAX_UNDO, forgetPast, nextUndo, record, startHistory, undo } from './history';
+import { MAX_UNDO, amend, forgetPast, nextUndo, record, startHistory, undo } from './history';
 import { addTask, letGo } from './tasks';
 
 const add = (history = startHistory(), id = 'a') =>
@@ -36,4 +36,12 @@ it('keeps a limited number of steps', () => {
   let history = startHistory();
   for (let i = 0; i < MAX_UNDO + 10; i++) history = add(history, String(i));
   expect(history.past).toHaveLength(MAX_UNDO);
+});
+
+it('folds a follow-up into the latest change', () => {
+  const one = add();
+  const amended = amend(one, addTask(one.tasks, 'b', 'Task b'));
+  expect(amended.tasks).toHaveLength(2);
+  expect(undo(amended).tasks).toEqual([]);
+  expect(amend(one, one.tasks)).toBe(one);
 });

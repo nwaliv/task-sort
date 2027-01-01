@@ -17,7 +17,7 @@ Needs Node 22 or later.
 npm install
 npm run dev        # start the app
 npm test           # run the tests
-npm run coverage   # tests, and fail if src/core isn't fully covered
+npm run coverage   # tests, and fail if the rules aren't fully covered
 npm run build      # type-check and build
 ```
 
@@ -25,11 +25,15 @@ npm run build      # type-check and build
 
 - `src/core/tasks.ts`: the task rules, with no screen or storage code
 - `src/core/history.ts`: undo
+- `src/state/app.ts`: what each user action does, its message and its undo
+- `src/views/`: one file per window
+- `src/boxes.ts`: all the wording for the four boxes
+- `src/styles.css`: the look, with the colours at the top
 - `docs/prototype.html`: the approved prototype, which is the reference for look and behaviour. Open it in a browser.
 
 ## Stages
 
 - [x] 1. Foundation: project setup, task rules and tests
-- [ ] 2. Screens: home, inbox, sort, board and Routine batch
+- [x] 2. Screens: home, inbox, sort, board and Routine batch
 - [ ] 3. Saving: storage that survives updates, export and import
 - [ ] 4. Release: install, offline use, accessibility checks and hosting

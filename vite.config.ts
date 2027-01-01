@@ -6,6 +6,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   test: {
-    coverage: { include: ['src/core/**'], thresholds: { 100: true } },
+    setupFiles: './src/test-setup.ts',
+    coverage: { include: ['src/core/**', 'src/state/**'], thresholds: { 100: true } },
   },
 });
