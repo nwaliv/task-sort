@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task sorter prototype</title>
+<meta name="claude:search" content="A clickable prototype of a task-sorting app based on the Eisenhower matrix. Brain-dump tasks on the home screen, view and edit them in an inbox, sort them one at a time into Fire, Plan, Optional or Routine, then work from a four-box board or a Routine batch checklist. Tasks are saved in the browser. Calm, soft neutral look with a coloured outline and marker for each quadrant. Also known as a priority matrix or to-do app.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efee,#1d1a21);--card:light-dark(#fff,#29252e);--ink:light-dark(#2e2a33,#ece7ef);--soft:light-dark(#655e6b,#b5adbb);--line:light-dark(#948c99,#7d7585);--hair:light-dark(#e6e0e3,#3b3542);--main:light-dark(#4b4060,#cfc4e2);--on:light-dark(#fff,#1d1a21);--c:var(--main)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}h2{font-size:clamp(26px,4.6vw,38px);line-height:1.15;font-weight:600;overflow-wrap:anywhere;text-wrap:balance}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);padding:8px 18px;font-weight:500}
+input,select{background:var(--card);border:1px solid var(--line);padding:8px 12px}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.main{background:var(--main);color:var(--on);border-color:var(--main)}
+header,main{max-width:1000px;margin:auto;padding:16px max(16px,3vw)}
+section:focus{outline:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.soft{color:var(--soft)}
+.fire{--c:light-dark(#c4553f,#e38470)}.plan{--c:light-dark(#4a6fa5,#8db0e0)}.optional{--c:light-dark(#c99a2c,#dfb95f)}.routine{--c:light-dark(#55897f,#86bdb2)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#boxes .fire,#quads>.fire{box-shadow:inset 0 0 0 2px var(--c)}
+#boxes b::before,#quads h3::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:10px;vertical-align:.08em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+h1{font-size:17px;font-weight:600}nav{display:flex;gap:2px}
+nav a{color:var(--soft);text-decoration:none;font-weight:500;padding:10px clamp(8px,2vw,14px);min-height:44px;border-radius:12px}
+nav a[aria-current]{color:var(--ink);background:var(--card)}
+#add{display:flex;gap:8px;flex-basis:100%}#title{flex:1}
+#note{min-height:48px;margin-bottom:10px}#note button{padding:4px 14px}
+</style>
+<header><h1>Task sorter</h1>
+<nav aria-label="Views"><a href="#home">Home</a><a href="#inbox">Inbox <span id="n"></span></a><a href="#sort">Sort</a><a href="#board">Board</a></nav>
+<form id="add"><input id="title" aria-label="New task" placeholder="Add a task to the inbox" maxlength="140" autocomplete="off"><button class="main">Add</button></form></header>
+<main>
+<div id="note" class="row"><span id="msg" role="status" class="soft"></span><label id="when" class="row" hidden>Which day? <input type="date" id="day"></label><button id="undo" hidden>Undo</button></div>
+
+<style>
+#home{max-width:640px;margin:clamp(0px,6vh,72px) auto 0}#home h2{font-size:clamp(30px,6vw,44px)}#home h2+p{margin:10px 0 24px}
+#dump{display:flex;gap:10px}#idea{flex:1;min-height:60px;font-size:19px;padding:10px 20px;border-radius:16px}#dump button{min-height:60px;padding-inline:24px;border-radius:16px}
+#sum{display:flex;flex-wrap:wrap;gap:0 24px;margin:16px 0 12px}#sum a{color:inherit;font-weight:500;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-underline-offset:4px;text-decoration-color:var(--line)}#sum i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+#where{margin-top:36px;font-size:14px}#try{margin-top:20px}
+</style>
+<section id="home" tabindex="-1" hidden><h2>What's on your mind?</h2><p class="soft">Get it all down first. You can sort it later.</p>
+<form id="dump"><input id="idea" aria-label="New task" placeholder="Type a task" maxlength="140" autocomplete="off"><button class="main">Add</button></form>
+<p id="sum"><a href="#inbox" id="hin"></a><a href="#board" id="hfire"><i class="fire"></i><span></span></a></p><div id="held" class="row" hidden><button class="main" data-go="sort">Start sorting</button></div>
+<button id="try" hidden>Try it with sample tasks</button>
+<p id="where" class="soft">Your tasks are saved in this browser, on this device.</p></section>
+
+<style>
+#now{margin:4px 0 24px}#now p{margin-bottom:6px}#now .row{margin-top:16px}
+#boxes button{border:1px solid var(--c);border-radius:18px;text-align:left;padding:clamp(14px,2.5vw,24px);min-height:clamp(140px,22vh,190px);display:flex;flex-direction:column;gap:8px;font-weight:400;transition:background .2s}
+#boxes button:hover,#boxes button:focus-visible{background:color-mix(in srgb,var(--c) 14%,var(--card))}#boxes b{font-size:clamp(19px,3vw,24px);line-height:1.2;font-weight:600}#boxes i{font-style:normal;margin-top:auto;color:var(--soft)}
+#keys{margin-top:14px;font-size:14px}@media(hover:none){#keys{display:none}}
+</style>
+<section id="sort" tabindex="-1" hidden>
+<div id="now"><p id="left" class="soft"></p><h2 id="task"></h2><div class="row"><button id="skip">Come back to it</button><button id="drop">Let it go</button></div></div>
+<div id="boxes" class="grid">
+<button class="fire" data-q="fire"><b>Fire</b><span>Will there be real trouble if this isn't done soon?</span><i>Do it now</i></button>
+<button class="plan" data-q="plan"><b>Plan</b><span>Does it matter, but can it wait a while?</span><i>Give it a day</i></button>
+<button class="optional" data-q="optional"><b>Optional</b><span>Is time running out, but it's fine if you miss it?</span><i>Do it only if you want to</i></button>
+<button class="routine" data-q="routine"><b>Routine</b><span>Is it small upkeep you could do alongside other jobs?</span><i>Save it for a batch</i></button>
+</div><p id="keys" class="soft">On a keyboard, press 1 to 4 to pick a box.</p>
+<div id="clear" hidden><h2>Your inbox is empty</h2><p style="margin:10px 0 18px">Everything has a place. Add another task above, or see what you sorted.</p><button class="main" data-go="board">Open the board</button></div>
+</section>
+
+<style>
+#inlist{margin:18px 0;background:var(--card);border-radius:18px;padding:4px 18px}#inlist li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;overflow-wrap:anywhere}#inlist li+li{border-top:1px solid var(--hair)}#inlist button{flex:none}
+#inlist .name,#quads .name{flex:1;border:0;background:none;padding:8px 0;text-align:start;font-weight:500;overflow-wrap:anywhere}#inlist .name{cursor:text}#inlist .name:hover,#quads .name:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.edit{flex:1;width:100%}.cb{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 -11px;cursor:pointer}
+</style>
+<section id="inbox" tabindex="-1" hidden><h2>Inbox</h2><p class="soft" id="how" style="margin-top:8px">Select a task to change its wording.</p><ul id="inlist"></ul><button class="main" data-go="sort" id="start">Start sorting</button></section>
+
+<style>
+#quads{margin-top:16px}#quads>div{background:var(--card);border:1px solid var(--c);border-radius:18px;padding:clamp(16px,2.2vw,24px);min-height:200px}
+#quads h3{font-size:20px;line-height:1.2;font-weight:600}#quads h3+p{color:var(--soft);font-size:14px;margin-top:4px}#quads ul{margin:12px -10px}
+#quads li{padding:3px 10px;border-radius:12px}#quads li.on{background:color-mix(in srgb,var(--c) 13%,var(--card));padding-bottom:12px}
+.t{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500;overflow-wrap:anywhere}label.t{cursor:pointer}
+.date{flex:none;color:var(--soft);font-size:14px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--main);margin:0}.t:has(>:checked) span{text-decoration:line-through;color:var(--soft);font-weight:400}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}.acts button{padding:6px 14px}.acts select,.acts input{max-width:160px}
+@media(max-width:600px){#quads{grid-template-columns:minmax(0,1fr)}#quads>div{min-height:0}}
+</style>
+<section id="board" tabindex="-1" hidden><div class="row" style="justify-content:space-between"><h2>Board</h2><button id="tidy">Clear done tasks</button></div><div id="quads" class="grid"></div></section>
+
+<style>
+#batch>div{background:var(--card);border-radius:18px;padding:clamp(18px,4vw,40px)}#batch li+li{border-top:1px solid var(--hair)}#batch .t{font-size:18px;min-height:58px}
+#bar{height:8px;background:var(--hair);border-radius:4px;margin:10px 0 16px;overflow:hidden}#bar i{display:block;height:100%;background:var(--c);transition:width .2s}#batch ul{margin-bottom:20px}
+</style>
+<section id="batch" tabindex="-1" hidden><div class="routine"><h2>Routine batch</h2><p id="prog" style="margin-top:10px"></p><div id="bar"><i></i></div><ul id="blist"></ul><button class="main" id="finish">Finish batch</button></div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const Q={fire:['Fire','Urgent and important','Nothing on fire.'],plan:['Plan','Important, not urgent','Nothing to plan yet.'],optional:['Optional','Urgent, less important','Nothing here to choose from.'],routine:['Routine','Less important, not urgent','No upkeep waiting.']};
+const ahead=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const samples=()=>[
+['Renew car insurance before it lapses'],['Reply to the book club invite'],['Book a dentist check-up'],['File last month\'s receipts'],['Decide on a summer course'],['Use the cinema voucher before it expires'],
+['Fix the leaking kitchen tap','fire'],['Update my CV','plan',ahead(4)],['Go to the weekend market','optional'],['Water the plants','routine'],['Clear out email','routine'],['Take out the recycling','routine']
+].forEach(([t,q,d])=>S.tasks.push({id:S.next++,t,q:q||'inbox',d:d||'',done:false}));
+const KEY='task-sorter',load=()=>{try{const o=JSON.parse(localStorage.getItem(KEY));return Array.isArray(o?.tasks)?o:null}catch{return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('where').textContent='This browser is blocking storage, so your tasks will be lost when you close this page.'}};
+const stored=load();let S=stored||{next:100,tasks:[]};
+let past=[],dated=0;
+const at=q=>S.tasks.filter(x=>x.q===q),get=id=>S.tasks.find(x=>x.id==id);
+const view=()=>['home','inbox','sort','board','batch'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+const focus=()=>(view()==='home'&&matchMedia('(hover:hover)').matches?$('idea'):$(view())).focus({preventScroll:true});
+const note=(m,u,p)=>{$('msg').textContent=m;$('undo').hidden=!u;dated=p||0;$('when').hidden=!p;if(p){$('day').value=get(p).d;$('day').min=ahead(0)}};
+const act=(m,f,p)=>{past.push({s:JSON.stringify(S),m});if(past.length>50)past.shift();f();note(m,true,p);draw()};
+const check=x=>`<label class="t"><input type="checkbox" data-done="${x.id}" ${x.done?'checked':''}><span>${esc(x.t)}</span></label>`;
+let editing=0,sel=0;
+const day=d=>d?new Date(d+'T00:00').toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'short'}):'';
+const label=(x,v)=>v==='board'?`<button class="name" data-sel="${x.id}" aria-expanded="${x.id===sel}">${esc(x.t)}</button>`:`<button class="name" data-edit="${x.id}" aria-label="Edit ${esc(x.t)}">${esc(x.t)}</button>`;
+const name=(x,v)=>x.id===editing&&v===view()?`<input class="edit" id="edit" value="${esc(x.t)}" maxlength="140" autocomplete="off" aria-label="Task wording">`:label(x,v);
+function draw(){
+ const v=view(),inb=at('inbox'),c=inb[0];
+ for(const s of document.querySelectorAll('section'))s.hidden=s.id!==v;
+ for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v||(v==='batch'&&a.hash==='#board')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ $('n').textContent=inb.length||'';$('add').hidden=v!=='inbox'&&v!=='sort';
+ $('held').hidden=!c;$('try').hidden=S.tasks.length>0;$('hin').hidden=!c;$('hin').textContent=inb.length===1?'1 task in your inbox':inb.length+' tasks in your inbox';
+ const f=at('fire').filter(x=>!x.done).length;$('hfire').hidden=!f;$('hfire').lastChild.textContent=f+' in Fire';$('sum').hidden=!c&&!f;
+ for(const i of['now','boxes','keys'])$(i).hidden=!c;$('clear').hidden=!!c;
+ if(c){$('task').textContent=c.t;$('left').textContent=inb.length===1?'Last one in your inbox':inb.length+' tasks to sort';$('skip').hidden=inb.length<2}
+ $('inlist').innerHTML=inb.map(x=>`<li>${name(x,'inbox')}<button data-drop="${x.id}" aria-label="Let go of ${esc(x.t)}">Let it go</button></li>`).join('')||'<li>Nothing waiting. New tasks land here first.</li>';
+ $('start').hidden=$('how').hidden=!c;$('tidy').hidden=!S.tasks.some(x=>x.done);
+ $('quads').innerHTML=Object.entries(Q).map(([q,[n,w,e]])=>{const l=at(q).sort((a,b)=>a.done-b.done||(q==='plan'?(a.d||'9').localeCompare(b.d||'9'):0));
+  const row=x=>x.done?`<li>${check(x)}</li>`:`<li${x.id===sel?' class="on"':''}><div class="t"><label class="cb"><input type="checkbox" data-done="${x.id}" aria-label="Mark ${esc(x.t)} done"></label>${name(x,'board')}${q==='plan'?`<span class="date">${day(x.d)}</span>`:''}</div>${x.id===sel?`<div class="acts"><button data-edit="${x.id}" aria-label="Edit ${esc(x.t)}">Edit</button>${q==='plan'?`<input type="date" id="d${x.id}" data-day="${x.id}" value="${esc(x.d)}" aria-label="Day for ${esc(x.t)}">`:''}<select id="m${x.id}" data-move="${x.id}" aria-label="Move ${esc(x.t)}"><option value="">Move to</option>${Object.keys(Q).filter(k=>k!==q).map(k=>`<option value="${k}">${Q[k][0]}</option>`).join('')}<option value="inbox">Inbox</option></select><button data-drop="${x.id}">Let it go</button></div>`:''}</li>`;
+  return `<div class="${q}"><h3>${n}</h3><p>${w}</p><ul>${l.map(row).join('')||`<li class="soft">${e}</li>`}</ul>${q==='routine'&&l.some(x=>!x.done)?'<button data-go="batch">Start a batch</button>':''}</div>`}).join('');
+ const r=at('routine'),k=r.filter(x=>x.done).length;
+ $('blist').innerHTML=r.map(x=>`<li>${check(x)}</li>`).join('')||'<li class="t">No upkeep waiting.</li>';
+ $('prog').textContent=r.length?`${k} of ${r.length} done`:'Sort some tasks into Routine to fill a batch.';$('bar').firstChild.style.width=(r.length?k/r.length*100:0)+'%';
+ $('finish').textContent=k?'Finish batch':'Back to board';
+}
+const go=v=>{location.hash=v};
+const sort=q=>{const c=at('inbox')[0];if(c)act(`“${c.t}” is in ${Q[q][0]}.`,()=>{c.q=q},q==='plan'?c.id:0)};
+const drop=id=>{const x=get(id);act(`Let go of “${x.t}”.`,()=>{S.tasks=S.tasks.filter(y=>y!==x)})};
+const toEnd=x=>{S.tasks=S.tasks.filter(y=>y!==x).concat(x)};
+const clearDone=f=>{S.tasks=S.tasks.filter(x=>!(x.done&&f(x)))};
+addEventListener('hashchange',()=>{sel=0;past=[];note('');draw();focus();scrollTo(0,0)});
+for(const [f,i] of[['add','title'],['dump','idea']])$(f).addEventListener('submit',e=>{e.preventDefault();const t=$(i).value.trim();if(!t)return;act(`Added “${t}” to the inbox.`,()=>S.tasks.push({id:S.next++,t,q:'inbox',d:'',done:false}));$(i).value='';$(i).focus();keep()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.sel){sel=sel===+d.sel?0:+d.sel;draw();document.querySelector(`#quads [data-sel="${d.sel}"]`).focus();return}
+ if(d.edit){editing=+d.edit;draw();$('edit').focus();$('edit').select();return}
+ if(d.q)sort(d.q);else if(d.go)go(d.go);else if(d.drop){drop(d.drop);$(view()).focus({preventScroll:true})}
+ else if(b.id==='drop')drop(at('inbox')[0].id);
+ else if(b.id==='skip'){const c=at('inbox')[0];act(`“${c.t}” moved to the back of the inbox.`,()=>toEnd(c))}
+ else if(b.id==='undo'){S=JSON.parse(past.pop().s);const l=past.at(-1);note(l?'Undone. Before that: '+l.m:'Undone.',!!l);draw()}
+ else if(b.id==='try')act('Added sample tasks.',samples);
+ else if(b.id==='tidy')act('Cleared done tasks.',()=>clearDone(()=>true));
+ else if(b.id==='finish'){const k=at('routine').filter(x=>x.done).length;go('board');if(k)setTimeout(()=>{act(`Batch finished: ${k} ${k===1?'task':'tasks'} done.`,()=>clearDone(x=>x.q==='routine'));keep()},60)}
+ keep()});
+document.addEventListener('change',e=>{const i=e.target,d=i.dataset;
+ if(d.done){const x=get(d.done);act(i.checked?`Done: “${x.t}”.`:`“${x.t}” is open again.`,()=>{x.done=i.checked});document.querySelector(`#${view()} [data-done="${x.id}"]`)?.focus()}
+ else if(d.move&&i.value){const x=get(d.move),q=i.value;act(`“${x.t}” moved to ${q==='inbox'?'the inbox':Q[q][0]}.`,()=>{x.q=q;sel=0;toEnd(x)},q==='plan'?x.id:0);$(view()).focus({preventScroll:true})}
+ else if(d.day){get(d.day).d=i.value;i.closest('li').querySelector('.date').textContent=day(i.value)}
+ else if(i.id==='day'&&get(dated)){get(dated).d=i.value;draw()}
+ keep()});
+// Swap only this row when an edit ends: a full redraw here would swallow a click on another button.
+document.addEventListener('focusout',e=>{const i=e.target;if(i.id!=='edit'||!editing)return;
+ const x=get(editing),t=i.value.trim(),old=x?.t;editing=0;if(!x)return;
+ if(t&&t!==old){const m=`Changed to “${t}”.`;past.push({s:JSON.stringify(S),m});x.t=t;note(m,true);keep()}
+ const li=i.closest('li');i.outerHTML=label(x,view());for(const b of li.querySelectorAll('[aria-label]'))b.setAttribute('aria-label',b.getAttribute('aria-label').replace(old,()=>x.t))});
+document.addEventListener('keydown',e=>{if(e.target.id==='edit'&&!e.isComposing&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();const id=editing;if(e.key==='Escape')e.target.value=get(id).t;e.target.blur();document.querySelector(`#${view()} [data-edit="${id}"]`)?.focus();return}
+ if(view()==='sort'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-4]$/.test(e.key)&&!e.target.closest('input,select')){sort(Object.keys(Q)[e.key-1]);keep()}});
+const hot=window.claude?.hot,keep=()=>{save();hot?.snapshot?.(()=>({v:2,S,draft:$('title').value,idea:$('idea').value}))};
+for(const i of['title','idea'])$(i).addEventListener('input',keep);
+addEventListener('storage',e=>{if(e.key!==KEY)return;const o=load();if(o){S=o;past=[];editing=0;note('');draw()}});
+// Snapshots without v come from the first prototype, where ids below 20 were sample tasks.
+const boot=d=>{if(d?.S){if(!stored)S=d.v?d.S:{next:d.S.next,tasks:d.S.tasks.filter(x=>x.id>=20)};$('title').value=d.draft||'';$('idea').value=d.idea||''}save();draw();if(document.hasFocus())focus()};
+draw();hot?.ready?hot.ready(boot):boot(hot?.data);
+}</script></body></html>
